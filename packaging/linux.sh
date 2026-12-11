@@ -70,7 +70,7 @@ PACKAGE
 
 install -m 755 packaging/gestalter "$stage/usr/bin/gestalter"
 install -m 644 packaging/gestalter.desktop "$stage/usr/share/applications/gestalter.desktop"
-install -m 644 src/dumb/brand/icon-desktop.svg "$icons/scalable/apps/gestalter.svg"
+install -m 644 packaging/icons/icon-desktop.svg "$icons/scalable/apps/gestalter.svg"
 install -m 644 desktop/icon.png "$icons/256x256/apps/gestalter.png"
 
 if [ "$format" = rpm ]; then

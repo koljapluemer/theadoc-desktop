@@ -751,6 +751,14 @@ class Store:
             raise ValueError("Image data is unavailable.")
         return f"data:{row['media_type']};base64,{base64.b64encode(row['data']).decode('ascii')}"
 
+    def export_local(self):
+        """The signed-out workspace, for the app's one-time import into its local profile:
+        every record, and every image's bytes by ID."""
+        records = [json.loads(row["body"]) for row in self.db.execute("SELECT body FROM records ORDER BY rowid")]
+        images = {row["id"]: {"mediaType": row["media_type"], "data": base64.b64encode(row["data"]).decode("ascii")}
+                  for row in self.db.execute("SELECT id, media_type, data FROM images")}
+        return {"records": records, "images": images}
+
     def cards(self):
         """All cards, and every learning event about one, for the cards page to schedule."""
         cards = [json.loads(row["body"]) for row in self.db.execute("SELECT body FROM records WHERE kind='card'")]

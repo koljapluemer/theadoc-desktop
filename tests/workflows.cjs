@@ -120,14 +120,9 @@ async function main() {
     await page.getByText('Revisit this text later.').waitFor();
     const outline = (view) => view.getByRole('region', { name: 'Outline' });
     async function focusNote(view, title) {
-      const id = await view.evaluate(async (query) => {
-        const { call } = await import('/olymp/browser.js').then(async ({ remembered }) => {
-          const session = await remembered.read();
-          const scope = JSON.stringify([session.origin, session.account.id]);
-          return { call: (...args) => window.gestalter.call('account', scope, ...args) };
-        });
-        return (await call('listNotes', [query])).find((note) => note.title === query).id;
-      }, title);
+      // The app keeps the records (theadoc's storage.mjs), not the Python backend.
+      const id = await view.evaluate(async (query) => (await (await import('/storage.mjs')).records('listNotes', query))
+        .find((note) => note.title === query).id, title);
       await view.evaluate((path) => { location.hash = path; }, '/zettelkasten/' + id);
     }
     const placement = page.getByRole('region', { name: 'Zettelkasten placement' });

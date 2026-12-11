@@ -1,24 +1,13 @@
 
-## Styling
+# theadoc-desktop
 
-- Use tailwind. Avoid manual CSS.
-- Keep design lean. Use cards, wrapper divs and containers ONLY when necessary
-- lucide for icons
+The desktop host for the theadoc app. The app itself (every page and view) lives in theadoc's `src/app` and is built there with `THEADOC_TARGET=desktop`; `npm run build` builds it in the sibling theadoc checkout and copies it into `dist/`. This repository holds no UI and `npm run lint` fails if `src/`, `index.html` or a Vite config come back.
 
-## Architecture
+## What lives here
 
-Within `src/`, use a layered architecture.
-A component may only import from a lower layer, never to siblings or parents. Enforce this in the linter.
-
-
-
-`dumb`: collection of simple, reusable stuff. no business logic. may not import from ANY other high-level folder. may cross-import within the folder. put assets here (if needed)
-`entities`: models/entities. One folder per user-space entity such as "flashcard". May import from db, but nothing else.
-`features`: ways of interacting with entities. one folder per feature, following an entity-action (e.g. flashcard-manage) pattern. may NOT import one another. may ONLY import from dumb or entities, NEVER from other features.
-`meta`: Complex "meta"-features, to be used rarely.
-`pages`: One folder per page (a page is something used by the router.ts file). If functionality is ONLY used on a given page, put it in the page folder (avoid having just a single giant page file, split it up!), do not create features or meta-features that are only used by one single page. Especially the main practice page will grow very complex, so give it a sane substructure.
-
-No other high-level folders are allowed. Do not use index.ts file reexporting components, simply export directly.
+- `desktop/`: the Electron shell. It serves `dist/` on `gestalter://app` with a strict CSP, proxies `/v1` to Olymp, and exposes `window.gestalter` (theadoc's `src/hosts/desktop/` uses it).
+- `backend/`: Python for what a browser can't do: reading an inbox folder, saving BibTeX files, the plain-file mirror (`mirror.py`), and handing earlier releases' SQLite data to the app once (`exportLocal`, the account store's `state`/`chunk`). Records themselves are kept by the app (theadoc's `src/app/entities/records`).
+- Tests: `tests/*.py` (backend), `tests/workflows.cjs`, `sources.cjs`, `mirror.cjs`, `upgrade.cjs` (Electron end to end; set `OLYMP_TEST_SERVER`), `package*.cjs` (packaged builds).
 
 ## Shared formats
 

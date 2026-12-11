@@ -5,36 +5,19 @@
   "productName": "theadoc-desktop",
   "main": "desktop/main.cjs",
   "scripts": {
-    "build": "vite build && node scripts/olymp.mjs",
+    "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
     "package:linux": "npm run build && sh packaging/linux.sh",
     "test": "python3 -m unittest discover -s tests",
     "test:mirror": "node tests/mirror.cjs",
-    "test:files": "node --no-warnings tests/record-files.mjs",
     "test:package": "node tests/package.cjs",
     "test:package:storage": "node tests/package-storage.cjs",
-    "lint": "node scripts/lint-layers.mjs"
+    "lint": "node scripts/lint-shell.mjs"
   },
-  "dependencies": {
-    "@codemirror/autocomplete": "6.20.3",
-    "@codemirror/commands": "6.11.1",
-    "@codemirror/lang-markdown": "6.5.2",
-    "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.43.15",
-    "lucide-react": "1.61.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "react-markdown": "10.1.0",
-    "react-router-dom": "6.30.6",
-    "theadoc": "file:../theadoc",
-    "ts-fsrs": "5.4.1"
-  },
+  "dependencies": {},
   "devDependencies": {
-    "@tailwindcss/vite": "4.3.3",
     "electron": "44.4.1",
     "esbuild": "0.28.2",
-    "playwright": "1.65.0",
-    "tailwindcss": "4.3.3",
-    "vite": "7.3.7"
+    "playwright": "1.65.0"
   }
 }

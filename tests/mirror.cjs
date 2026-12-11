@@ -70,12 +70,8 @@ async function main() {
       await page.getByRole('button', { name: 'Choose folder' }).click();
       await page.getByText(/^In step/).waitFor();
     };
-    const notes = (page) => page.evaluate(async () => {
-      const { remembered } = await import('/olymp/browser.js');
-      const session = await remembered.read();
-      const scope = JSON.stringify([session.origin, session.account.id]);
-      return window.gestalter.call('account', scope, 'listNotes', ['']);
-    });
+    // The app keeps the records (theadoc's storage.mjs), not the Python backend.
+    const notes = (page) => page.evaluate(async () => (await import('/storage.mjs')).records('listNotes', ''));
     const readJson = async (file) => JSON.parse(await fs.readFile(file, 'utf8'));
 
     const vault = path.join(temp, 'vault');

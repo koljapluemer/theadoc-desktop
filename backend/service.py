@@ -24,7 +24,7 @@ def main():
         return account_store.call(method, args)
 
     methods = {method: getattr(store, name) for method, name in {**READS, **WRITES}.items()}
-    methods.update(account=account, readInboxFolder=read_folder)
+    methods.update(account=account, readInboxFolder=read_folder, exportLocal=store.export_local)
     try:
         print(json.dumps({"ready": True}), flush=True)
         for line in sys.stdin:

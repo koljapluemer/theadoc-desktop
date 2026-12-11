@@ -307,6 +307,14 @@ class StorageTest(unittest.TestCase):
             self.store.image(artifact["thumbnail"]["id"])
         self.assertTrue(self.store.image(replaced["thumbnail"]["id"]))
 
+    def test_export_local_hands_over_records_and_image_bytes(self):
+        key = str(uuid4())
+        self.store.edit_note(key, "Kept locally", True)
+        image = self.store.attach_image(key, "pixel.png", IMAGE)["attachments"][0]
+        exported = self.store.export_local()
+        self.assertEqual([record["id"] for record in exported["records"]], [key])
+        self.assertEqual(exported["images"], {image["id"]: {"mediaType": "image/png", "data": IMAGE}})
+
     def test_bibtex_macros_types_and_invalid_batch(self):
         text = r"""
           % @ignore{comment}

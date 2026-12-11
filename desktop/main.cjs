@@ -12,7 +12,8 @@ if (service.protocol !== 'https:' && !(service.protocol === 'http:' &&
     ['localhost', '127.0.0.1', '[::1]'].includes(service.hostname))) {
   throw Error('Olymp requires HTTPS outside loopback.');
 }
-const entryUrl = 'gestalter://app/index.html';
+// The app is theadoc's desktop build (npm run build copies it into dist/).
+const entryUrl = 'gestalter://app/app/index.html';
 protocol.registerSchemesAsPrivileged([{
   scheme: 'gestalter',
   privileges: { standard: true, secure: true, corsEnabled: true, supportFetchAPI: true },
@@ -24,7 +25,23 @@ const contentTypes = {
   '.mjs': 'text/javascript',
   '.wasm': 'application/wasm',
   '.css': 'text/css',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.txt': 'text/plain',
+  '.vzpk': 'application/octet-stream',
 };
+
+// Every page of the app gets the same strict policy; CodeMirror's styles carry the nonce.
+function securePage(html, relay) {
+  const nonce = randomBytes(24).toString('base64');
+  const policy = `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'nonce-${nonce}'; `
+    + `img-src 'self' data: blob:; connect-src 'self' ${relay}; manifest-src 'self'; frame-src 'self'; `
+    + "base-uri 'none'; form-action 'none'";
+  return html.replace('<head>', `<head>\n  <meta http-equiv="Content-Security-Policy" content="${policy}">`
+    + `\n  <meta name="gestalter-style-nonce" content="${nonce}">`);
+}
 
 async function asset(request) {
   const { hostname, pathname } = new URL(request.url);
@@ -42,34 +59,30 @@ async function asset(request) {
       return new Response(null, { status: 503 });
     }
   }
-  const runtime = /^\/olymp\/(client\.js|browser\.js|opaque\/opaque(\.js|_bg\.wasm)|sodium\/libsodium-(wrappers|sumo)\.mjs)$/;
-  if (request.method !== 'GET' || hostname !== 'app'
-      || (pathname !== '/index.html' && !runtime.test(pathname) && !/^\/assets\/[\w-]+\.(js|css)$/.test(pathname))) {
+  const root = path.join(app.getAppPath(), 'dist');
+  const file = path.join(root, decodeURIComponent(pathname));
+  if (request.method !== 'GET' || hostname !== 'app' || !file.startsWith(root + path.sep)
+      || !Object.hasOwn(contentTypes, path.extname(file))) {
     return new Response(null, { status: 404 });
   }
   try {
-    const file = await readFile(path.join(app.getAppPath(), 'dist', pathname.slice(1)));
-    if (pathname === '/index.html') {
-      const nonce = randomBytes(24).toString('base64');
-      const page = file.toString().replaceAll('GESTALTER_STYLE_NONCE', nonce)
-        .replaceAll('GESTALTER_RELAY', service.origin.replace(/^http/, 'ws'));
-      return new Response(page, {
+    const data = await readFile(file);
+    if (path.extname(file) === '.html') {
+      return new Response(securePage(data.toString(), service.origin.replace(/^http/, 'ws')), {
         headers: { 'Content-Type': 'text/html' },
       });
     }
-    return new Response(file, { headers: { 'Content-Type': contentTypes[path.extname(pathname)] } });
+    return new Response(data, { headers: { 'Content-Type': contentTypes[path.extname(file)] } });
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     return new Response(null, { status: 404 });
   }
 }
 
+// The app keeps its records itself (theadoc's src/app/entities/records); the
+// backend answers only what a browser can't do, and hands over earlier data once.
 const methods = new Set([
-  'listNotes', 'linkTargets', 'getNote', 'saveNote', 'deleteNote', 'link',
-  'attachImage', 'detachImage', 'getImage', 'account', 'serviceOrigin',
-  'zettelkasten', 'placeNote', 'pickInboxFolder', 'importInbox', 'listInbox', 'getInboxItem', 'deferInbox', 'removeInbox', 'restoreRecord',
-  'previewBibtex', 'sourceLibrary', 'sourceLinks', 'sourceDetails', 'importSources', 'saveSource', 'deleteSource', 'editSourceLinks', 'reconcileSource', 'addAnnotation',
-  'exportBibtex', 'saveBibtexFile', 'listLists', 'saveList', 'getGoal', 'startGoal', 'addProgress', 'openUrl',
+  'account', 'serviceOrigin', 'exportLocal', 'pickInboxFolder', 'saveBibtexFile', 'openUrl',
   'pickMirrorFolder', 'watchMirror',
 ]);
 

@@ -156,10 +156,9 @@ async function main() {
     await author.getByRole('link', { name: 'Account' }).click();
     await author.getByText('In sync with 1 device', { exact: true }).waitFor();
     await web.frameLocator('iframe').locator('#options button').first().click();
-    await web.waitForFunction(async () => (await (await import('/storage.mjs')).readTags())
-      .some(record => record.source === 'rounding' && record.tag.toLowerCase() === 'rounding'));
-    await web.goto(theadocOrigin + '/bezier/');
-    await web.frameLocator('iframe').locator('#handles circle').first().press('ArrowRight');
+    // The view records a learning event (theadoc-core learningEvent) on the web.
+    await web.waitForFunction(async () => (await (await import('/storage.mjs')).readEvents())
+      .some(event => event.source === 'rounding'));
     await closeDesktop();
     await web.getByText('No other device online', { exact: true }).waitFor({ state: 'attached' });
 
@@ -186,7 +185,7 @@ async function main() {
     await closeDesktop();
     assert.deepEqual(failures, []);
     console.log('Two editions and one artifact survived independent editing, reconciliation input, linked notes, annotations and file export.');
-    console.log('theadoc relayed tag signals while preserving both citations. A fresh desktop profile restored from theadoc exported identical BibTeX.');
+    console.log('theadoc relayed learning events while preserving both citations. A fresh desktop profile restored from theadoc exported identical BibTeX.');
   } finally {
     if (app) {
       const closed = app.waitForEvent('close').catch(() => {});
